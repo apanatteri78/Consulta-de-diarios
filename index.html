@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consulta de periódicos · Biblioteca Mayor UNC</title>
+<link rel="icon" href="logo_bm.png">
+<meta name="description" content="Buscá un diario de la hemeroteca de la Biblioteca Mayor (UNC), comprobá si está disponible para el mes y año que necesitás y solicitalo.">
+<style>
+  :root{
+    --tinta:#1b2a3a; --tinta2:#4a5868; --papel:#faf8f3; --blanco:#fff; --borde:#e2ddd2; --acento:#71160e; --acento2:#8f2016; --amarillo:#F3D890; --amarillo-t:#F3D89078;
+    --verde:#1e7a4c; --verde-bg:#e7f4ec; --rojo:#b3261e; --rojo-bg:#fbeaea; --amar:#8a6410; --amar-bg:#fdf4dc; --gris:#5b6470; --gris-bg:#eef0f2;
+    --radio:12px; --sombra:0 1px 2px rgba(20,30,40,.06),0 4px 16px rgba(20,30,40,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--tinta);background:var(--papel);line-height:1.5;font-size:16px}
+  .franja{background:#fff;border-bottom:4px solid var(--amarillo);padding:10px 20px}
+  .franja .ancho{display:flex;align-items:center;gap:14px}
+  .franja img{height:64px;width:auto;display:block}
+  .franja .inst{font-size:13px;line-height:1.35;color:var(--acento)}
+  .franja .inst b{display:block;font-family:Georgia,"Times New Roman",serif;font-size:19px;font-weight:normal;letter-spacing:.01em}
+  header{background:var(--acento);color:#fff;padding:26px 20px 64px}
+  .ancho{max-width:880px;margin:0 auto}
+  .marca{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--amarillo)}
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:normal;font-size:clamp(28px,5vw,40px);margin:6px 0;line-height:1.15}
+  header p{margin:0;opacity:.88;max-width:640px}
+  main{margin-top:-40px;padding:0 16px 40px}
+  .tarjeta{background:var(--blanco);border:1px solid var(--borde);border-radius:var(--radio);box-shadow:var(--sombra);padding:22px;margin-bottom:18px}
+  .pasos{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px;padding:0;list-style:none;font-size:14px;color:var(--tinta2)}
+  .pasos li{display:flex;align-items:center;gap:6px}
+  .pasos b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--gris-bg);color:var(--tinta);font-size:12px}
+  .pasos li.activo b{background:var(--acento);color:var(--amarillo)}
+  .pasos li+li:before{content:"›";margin-right:8px;color:#b8b2a6}
+  @media(max-width:640px){.pasos{gap:4px 12px}.pasos li+li:before{display:none}}
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--borde);margin:-6px 0 18px}
+  .tab{background:none;border:0;padding:10px 14px;font:inherit;color:var(--tinta2);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+  .tab[aria-selected=true]{color:var(--acento);border-color:var(--acento);font-weight:600}
+  .grilla{display:grid;grid-template-columns:1fr 170px 120px;gap:12px;align-items:end}
+  .grilla4{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:640px){.grilla{grid-template-columns:1fr 1fr}.grilla .campo-titulo{grid-column:1/-1}.grilla4{grid-template-columns:1fr}}
+  label{display:block;font-size:13px;font-weight:600;color:var(--tinta2);margin-bottom:5px}
+  label .req{color:var(--rojo)}
+  input,select{width:100%;font:inherit;padding:11px 12px;border:1px solid #cfc8ba;border-radius:8px;background:#fff;color:var(--tinta)}
+  input:focus,select:focus{outline:3px solid var(--amarillo-t);border-color:var(--acento)}
+  select:invalid{color:#8b8678}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:600;padding:11px 18px;border-radius:8px;border:1px solid var(--acento);background:var(--acento);color:#fff;cursor:pointer;text-decoration:none}
+  .btn:hover{background:var(--acento2)}
+  .btn.sec{background:#fff;color:var(--acento)}
+  .btn.sec:hover{background:var(--amarillo-t)}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .acciones{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+  .sugerencias{position:absolute;z-index:5;left:0;right:0;top:100%;background:#fff;border:1px solid var(--borde);border-radius:8px;box-shadow:var(--sombra);max-height:320px;overflow:auto;margin-top:4px;display:none}
+  .sugerencias div{padding:9px 12px;cursor:pointer;border-bottom:1px solid #f1eee8}
+  .sugerencias div:last-child{border-bottom:0}
+  .sugerencias div[aria-selected=true],.sugerencias div:hover{background:var(--amarillo-t)}
+  .sugerencias small{display:block;color:var(--tinta2);font-size:12.5px}
+  .rel{position:relative}
+  .nota-mes{font-size:13.5px;color:var(--tinta2);margin:10px 0 0}
+  .resultado{border-left:5px solid var(--gris);padding:18px 20px;border-radius:0 var(--radio) var(--radio) 0;background:var(--gris-bg);margin-top:18px}
+  .resultado.verde{border-color:var(--verde);background:var(--verde-bg)}
+  .resultado.rojo{border-color:var(--rojo);background:var(--rojo-bg)}
+  .resultado.amarillo{border-color:var(--amar);background:var(--amar-bg)}
+  .estado{font-size:20px;font-weight:700;margin:2px 0 4px}
+  .verde .estado{color:var(--verde)} .rojo .estado{color:var(--rojo)} .amarillo .estado{color:var(--amar)} .gris .estado{color:var(--gris)}
+  .resultado h3{margin:0;font-family:Georgia,serif;font-weight:normal;font-size:21px}
+  .meta{font-size:14px;color:var(--tinta2)}
+  .resultado ul{margin:10px 0 0;padding-left:18px}
+  .sello{display:inline-block;font-size:12.5px;background:#fff;border:1px solid var(--borde);border-radius:99px;padding:2px 10px;margin-top:8px}
+  .costo{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;background:var(--amarillo-t);border:1px solid var(--amarillo);border-radius:10px;padding:10px 14px;margin-top:14px}
+  .costo b{font-size:22px;font-family:Georgia,serif;font-weight:normal;color:var(--acento);white-space:nowrap}
+  .lista-res{display:grid;gap:10px;margin-top:16px}
+  .item{border:1px solid var(--borde);border-radius:10px;padding:12px 14px;display:flex;justify-content:space-between;gap:12px;align-items:center;background:#fff}
+  .item b{font-family:Georgia,serif;font-weight:normal;font-size:17px}
+  .item .meta{font-size:13px}
+  .carrito{border:2px dashed #cfc8ba;border-radius:var(--radio);padding:16px 18px;background:#fff}
+  .carrito.lleno{border-style:solid;border-color:var(--acento);box-shadow:inset 0 4px 0 var(--amarillo)}
+  .carrito h2{font-size:17px;margin:0 0 10px}
+  .ci{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #f1eee8}
+  .ci:first-child{border-top:0}
+  .ci .precio{white-space:nowrap;font-variant-numeric:tabular-nums}
+  .total{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--acento);margin-top:6px;padding-top:10px;font-weight:700}
+  .total span:last-child{font-size:24px;font-family:Georgia,serif;font-weight:normal;color:var(--acento)}
+  .x{background:none;border:0;color:var(--rojo);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline;padding:0 0 0 10px}
+  .letra-chica{font-size:13.5px;color:var(--tinta2);margin:10px 0 0}
+  .copiar{background:var(--amar-bg);border:1px solid #ecd9a6;border-radius:10px;padding:12px 14px;margin-top:14px;font-size:14px}
+  .copiar textarea{width:100%;font:inherit;font-size:14px;margin-top:6px;padding:8px;border:1px solid #d9c993;border-radius:6px;min-height:64px;background:#fff}
+  .oculto{display:none!important}
+  .aviso{padding:10px 14px;border-radius:8px;background:var(--rojo-bg);color:var(--rojo);font-size:14px;margin-top:12px}
+  footer{color:var(--tinta2);font-size:13.5px;text-align:center;padding:10px 16px 40px}
+  .cond{font-size:14px}
+  .cond summary{cursor:pointer;font-weight:600;color:var(--acento)}
+  .cond ul{padding-left:18px;margin:8px 0 0}
+  .cond li{margin-bottom:4px}
+  .vacio{color:var(--tinta2);font-size:14px;margin:0}
+</style>
+</head>
+<body>
+<div class="franja"><div class="ancho">
+  <img src="logo_bm.png" alt="Biblioteca Mayor, Universidad Nacional de Córdoba">
+  <div class="inst"><b>Biblioteca Mayor</b>Universidad Nacional de Córdoba · Centro de Documentación (CENDOC)</div>
+</div></div>
+<header>
+  <div class="ancho">
+    <div class="marca">Hemeroteca · CENDOC</div>
+    <h1>Consulta de periódicos</h1>
+    <p>Buscá el diario, elegí el mes y el año que necesitás, mirá si está disponible y cuánto cuesta la consulta, y solicitalo.</p>
+  </div>
+</header>
+
+<main class="ancho">
+  <section class="tarjeta" id="buscador">
+    <ol class="pasos" aria-label="Pasos">
+      <li id="p1" class="activo"><b>1</b>Buscá el diario y el mes</li>
+      <li id="p2"><b>2</b>Revisá disponibilidad y costo</li>
+      <li id="p3"><b>3</b>Solicitalo</li>
+    </ol>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-tab="simple">Buscar por título</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="avanzada">Búsqueda avanzada</button>
+    </div>
+
+    <div id="tab-simple" role="tabpanel">
+      <div class="grilla">
+        <div class="campo-titulo rel">
+          <label for="qTitulo">Título del diario <span class="req">*</span></label>
+          <input id="qTitulo" autocomplete="off" placeholder="Ej.: La Voz del Interior" aria-autocomplete="list" aria-controls="sug">
+          <div id="sug" class="sugerencias" role="listbox"></div>
+        </div>
+        <div>
+          <label for="qMes">Mes <span class="req">*</span></label>
+          <select id="qMes" required><option value="" disabled selected>Elegí el mes</option></select>
+        </div>
+        <div>
+          <label for="qAnio">Año <span class="req">*</span></label>
+          <input id="qAnio" type="number" inputmode="numeric" min="1700" max="2030" placeholder="1976">
+        </div>
+      </div>
+      <p class="nota-mes">La consulta se pide por mes: cada mes es una unidad. Si necesitás dos meses, agregalos uno por uno.</p>
+      <div class="acciones"><button class="btn" id="btnConsultar">Consultar disponibilidad</button></div>
+      <div id="resultado" aria-live="polite"></div>
+    </div>
+
+    <div id="tab-avanzada" role="tabpanel" class="oculto">
+      <p class="meta" style="margin-top:0">Encontrá diarios por lugar de publicación, soporte o época. Después elegí uno y consultá el mes que necesitás.</p>
+      <div class="grilla4">
+        <div><label for="aPais">País</label><select id="aPais"></select></div>
+        <div><label for="aProv">Provincia / región</label><select id="aProv"></select></div>
+        <div><label for="aCiudad">Ciudad</label><select id="aCiudad"></select></div>
+        <div><label for="aSoporte">Soporte</label>
+          <select id="aSoporte"><option value="">Cualquiera</option><option value="papel">Papel</option><option value="microfilm">Microfilm</option><option value="digital">Digital</option></select></div>
+        <div><label for="aAnio">Año (opcional)</label><input id="aAnio" type="number" min="1700" max="2030" placeholder="Ej.: 1930"></div>
+        <div><label for="aTexto">Palabra del título</label><input id="aTexto" placeholder="Ej.: Principios"></div>
+      </div>
+      <div class="acciones"><button class="btn" id="btnAvanzada">Buscar</button><button class="btn sec" id="btnLimpiar">Limpiar</button></div>
+      <div id="resAvanzada" class="lista-res" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="carrito" id="carrito">
+    <h2>Tu solicitud <span id="cuenta" class="meta"></span></h2>
+    <div id="ciLista"><p class="vacio">Todavía no agregaste meses. Consultá un diario y tocá “Agregar a mi solicitud”.</p></div>
+    <div id="ciTotal"></div>
+    <div class="acciones">
+      <button class="btn" id="btnSolicitar" disabled>Solicitar</button>
+      <span class="meta" id="ayudaSolicitar">Se abre el formulario de la Biblioteca con tu pedido ya cargado.</span>
+    </div>
+    <div id="copiar" class="copiar oculto" aria-live="polite"></div>
+    <details class="cond" style="margin-top:14px">
+      <summary>Cómo sigue y qué conviene saber antes de pedir</summary>
+      <ul id="condiciones"></ul>
+    </details>
+  </section>
+</main>
+
+<footer id="pie"></footer>
+
+<script src="config.js"></script>
+<script src="datos.js"></script>
+<script src="parser.js"></script>
+<script src="estado.js"></script>
+<script>
+(function () {
+  var C = window.CONFIG || {}, D = window.DATOS;
+  var ARANCEL = +C.ARANCEL || 400, MAX = +C.MAX_MESES || 2;
+  var MESES = Estado.MES, IDX, CARRITO = [], SELECCION = null, ULTIMO = null;
+  var $ = function (id) { return document.getElementById(id); };
+  function norm(s) { return Parser.sinAcentos(String(s || '')).toUpperCase().replace(/[^A-Z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function plata(n) { return '$' + Number(n).toLocaleString('es-AR'); }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function unidadDe(sop) { return sop === 'Microfilm' ? 'rollo de microfilm' : sop === 'Digital' ? 'archivo digital' : sop === 'DVD' ? 'archivo en DVD' : 'mes en papel'; }
+
+  if (!D) { $('resultado').innerHTML = '<div class="aviso">No se pudo cargar el catálogo (falta datos.js).</div>'; return; }
+  for (var m = 1; m <= 12; m++) { var o = document.createElement('option'); o.value = m; o.textContent = cap(MESES[m]); $('qMes').appendChild(o); }
+  IDX = Estado.indexar(D);
+  D.titulos.forEach(function (t) { t._n = norm(t.titulo + ' ' + (t.subtitulo || '')); t._lugar = [t.ciudad, t.provincia, t.pais].filter(Boolean).join(', '); });
+  D.titulos.sort(function (a, b) { return norm(a.titulo).replace(/^(EL|LA|LOS|LAS) /, '').localeCompare(norm(b.titulo).replace(/^(EL|LA|LOS|LAS) /, '')); });
+  $('qTitulo').placeholder = 'Ej.: La Voz del Interior · ' + D.titulos.length + ' títulos';
+
+  /* ---------- Autocompletar ---------- */
+  var sugActiva = -1, sugLista = [];
+  function rango(t) { return t.desde ? (t.desde + (t.hasta && t.hasta !== t.desde ? '–' + t.hasta : t.hasta ? '' : '–')) : ''; }
+  function buscarTitulos(q) {
+    var n = norm(q); if (n.length < 2) return [];
+    var p = n.split(' ');
+    var r = D.titulos.filter(function (t) { return p.every(function (x) { return (t._n + ' ' + norm(t._lugar)).indexOf(x) >= 0; }); });
+    var empieza = function (t) { var k = norm(t.titulo); return k.indexOf(n) === 0 || k.replace(/^(EL|LA|LOS|LAS) /, '').indexOf(n) === 0 ? 0 : 1; };
+    r.sort(function (a, b) { return empieza(a) - empieza(b); });
+    return r.slice(0, 12);
+  }
+  function mostrarSug() {
+    var box = $('sug'); sugLista = buscarTitulos($('qTitulo').value); sugActiva = -1;
+    if (!sugLista.length) {
+      box.style.display = $('qTitulo').value.length >= 2 ? 'block' : 'none';
+      box.innerHTML = '<div style="cursor:default"><small>No encontramos ese título. Probá con otra palabra o usá la búsqueda avanzada.</small></div>'; return;
+    }
+    box.innerHTML = sugLista.map(function (t, i) { return '<div role="option" data-i="' + i + '">' + esc(t.titulo) + '<small>' + esc([t._lugar, rango(t)].filter(Boolean).join(' · ')) + '</small></div>'; }).join('');
+    box.style.display = 'block';
+  }
+  function elegir(t) {
+    SELECCION = t; $('qTitulo').value = t.titulo; $('sug').style.display = 'none';
+    if (!$('qMes').value) $('qMes').focus(); else if (!$('qAnio').value) $('qAnio').focus(); else consultar();
+  }
+  $('qTitulo').addEventListener('input', function () { SELECCION = null; mostrarSug(); });
+  $('qTitulo').addEventListener('keydown', function (e) {
+    var items = $('sug').querySelectorAll('[role=option]');
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); if (!items.length) return;
+      sugActiva = (sugActiva + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+      items.forEach(function (x, i) { x.setAttribute('aria-selected', i === sugActiva); });
+    } else if (e.key === 'Enter') { e.preventDefault(); if (sugActiva >= 0) elegir(sugLista[sugActiva]); else if (sugLista.length) elegir(sugLista[0]); }
+    else if (e.key === 'Escape') $('sug').style.display = 'none';
+  });
+  $('sug').addEventListener('mousedown', function (e) { var d = e.target.closest('[data-i]'); if (d) { e.preventDefault(); elegir(sugLista[+d.dataset.i]); } });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.campo-titulo')) $('sug').style.display = 'none'; });
+  $('qAnio').addEventListener('keydown', function (e) { if (e.key === 'Enter') consultar(); });
+
+  /* ---------- Consulta ---------- */
+  function consultar() {
+    var res = $('resultado');
+    if (!SELECCION) { var c = buscarTitulos($('qTitulo').value); if (c.length && (c.length === 1 || norm(c[0].titulo) === norm($('qTitulo').value))) SELECCION = c[0]; }
+    if (!SELECCION) { res.innerHTML = '<div class="aviso">Elegí un título de la lista de sugerencias.</div>'; $('qTitulo').focus(); return; }
+    var mes = parseInt($('qMes').value, 10), anio = parseInt($('qAnio').value, 10);
+    if (!mes) { res.innerHTML = '<div class="aviso">Elegí el mes. La consulta se solicita por mes.</div>'; $('qMes').focus(); return; }
+    if (!anio || anio < 1700 || anio > 2030) { res.innerHTML = '<div class="aviso">Ingresá el año (por ejemplo, 1976).</div>'; $('qAnio').focus(); return; }
+    var t = SELECCION, e = Estado.calcular(IDX, t.id, anio, mes);
+    ULTIMO = { t: t, anio: anio, mes: mes, e: e };
+    var periodo = MESES[mes] + ' de ' + anio;
+    var yaEsta = CARRITO.some(function (x) { return x.titulo_id === t.id && x.anio === anio && x.mes === mes; });
+    var lleno = CARRITO.length >= MAX;
+    var html = '<div class="resultado ' + e.tono + '">' +
+      '<div class="meta">' + esc(cap(periodo)) + '</div><h3>' + esc(t.titulo) + '</h3>' +
+      '<div class="meta">' + esc([t._lugar, t.existencia_publica ? 'Colección: ' + t.existencia_publica : ''].filter(Boolean).join(' · ')) + '</div>' +
+      '<div class="estado" style="margin-top:10px">' + esc(e.etiqueta) + '</div>' +
+      (e.notas.length ? '<ul>' + e.notas.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' : '') +
+      (e.verificado ? '<span class="sello">✓ ' + esc(e.verificado) + '</span>' : '');
+    if (e.puedePedir) {
+      html += '<div class="costo"><span>Costo de esta consulta<br><span class="meta">1 ' + esc(unidadDe(e.soporte)) + ' × ' + plata(ARANCEL) + (e.codigo === 'DISPONIBLE' ? '' : ' · se confirma por correo') + '</span></span><b>' + plata(ARANCEL) + '</b></div>' +
+        '<div class="acciones"><button class="btn" id="btnAgregar"' + (lleno || yaEsta ? ' disabled' : '') + '>' + (yaEsta ? 'Ya está en tu solicitud' : 'Agregar a mi solicitud') + '</button></div>' +
+        (lleno && !yaEsta ? '<p class="letra-chica">Ya tenés ' + MAX + ' meses, el máximo por solicitud. Enviá esta solicitud y hacé otra después.</p>' : '');
+    } else {
+      html += '<p class="letra-chica">Este mes no se puede solicitar. Si querés consultarnos, escribí a <b>' + esc(C.EMAIL) + '</b>.</p>';
+    }
+    res.innerHTML = html + '</div>';
+    marcarPaso(2);
+    var b = $('btnAgregar'); if (b) b.onclick = agregar;
+  }
+  $('btnConsultar').onclick = consultar;
+  $('qMes').onchange = function () { if (SELECCION && $('qAnio').value) consultar(); };
+
+  function agregar() {
+    var u = ULTIMO; if (!u || CARRITO.length >= MAX) return;
+    CARRITO.push({ titulo_id: u.t.id, titulo: u.t.titulo, anio: u.anio, mes: u.mes, estado: u.e.etiqueta, soporte: u.e.soporte });
+    pintarCarrito(); consultar(); marcarPaso(3);
+    $('carrito').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function textoPedido() {
+    return CARRITO.map(function (c) { return c.titulo + ', ' + MESES[c.mes] + ' de ' + c.anio + ' (' + c.estado.toLowerCase() + ')'; }).join(' / ') +
+      ' — Costo estimado: ' + plata(CARRITO.length * ARANCEL) + ' (' + CARRITO.length + (CARRITO.length > 1 ? ' unidades' : ' unidad') + ')';
+  }
+  function pintarCarrito() {
+    $('cuenta').textContent = '(' + CARRITO.length + ' de ' + MAX + ' meses)';
+    $('carrito').classList.toggle('lleno', CARRITO.length > 0);
+    $('btnSolicitar').disabled = !CARRITO.length;
+    $('copiar').classList.add('oculto');
+    $('ciLista').innerHTML = CARRITO.length ? CARRITO.map(function (c, i) {
+      return '<div class="ci"><div><b>' + esc(c.titulo) + '</b> · ' + cap(MESES[c.mes]) + ' de ' + c.anio + '<div class="meta">' + esc(c.estado) + '</div></div>' +
+        '<div class="precio">' + plata(ARANCEL) + '<button class="x" data-i="' + i + '" aria-label="Quitar">Quitar</button></div></div>';
+    }).join('') : '<p class="vacio">Todavía no agregaste meses. Consultá un diario y tocá “Agregar a mi solicitud”.</p>';
+    $('ciTotal').innerHTML = CARRITO.length ? '<div class="total"><span>Total a abonar si el material está disponible</span><span>' + plata(CARRITO.length * ARANCEL) + '</span></div>' +
+      '<p class="letra-chica">' + CARRITO.length + ' × ' + plata(ARANCEL) + ' (' + esc(C.RESOLUCION || '') + '). Pagás solo por transferencia, después de que te confirmemos la disponibilidad por correo. Si dos meses de microfilm están en el mismo rollo, se cobra un solo rollo.</p>' : '';
+    $('ciLista').querySelectorAll('.x').forEach(function (b) { b.onclick = function () { CARRITO.splice(+b.dataset.i, 1); pintarCarrito(); if (ULTIMO) consultar(); }; });
+  }
+  pintarCarrito();
+
+  $('btnSolicitar').onclick = function () {
+    if (!CARRITO.length) return;
+    var texto = textoPedido(), url;
+    if (C.FORM_PREFILL_URL && C.FORM_PREFILL_URL.indexOf('PEDIDO') > 0) {
+      url = C.FORM_PREFILL_URL.replace('PEDIDO', encodeURIComponent(texto)).replace('COSTO', encodeURIComponent(plata(CARRITO.length * ARANCEL)));
+    } else url = C.FORM_URL;
+    window.open(url, '_blank', 'noopener');
+    var prell = url !== C.FORM_URL;
+    $('copiar').classList.remove('oculto');
+    $('copiar').innerHTML = (prell ? '<b>Se abrió el formulario con tu pedido cargado.</b> Completá tus datos y enviálo. Si no se abrió, <a href="' + esc(url) + '" target="_blank" rel="noopener">tocá acá</a>.' :
+      '<b>Se abrió el formulario.</b> En la pregunta “Título del diario, año y mes”, pegá este texto:') +
+      '<textarea readonly id="txtPedido">' + esc(texto) + '</textarea><div class="acciones" style="margin-top:8px"><button class="btn sec" id="btnCopiar">Copiar texto</button>' +
+      (prell ? '' : '<a class="btn sec" href="' + esc(url) + '" target="_blank" rel="noopener">Abrir el formulario</a>') + '</div>';
+    $('btnCopiar').onclick = function () {
+      var ta = $('txtPedido'); ta.select();
+      var ok = function () { $('btnCopiar').textContent = 'Copiado ✓'; };
+      if (navigator.clipboard) navigator.clipboard.writeText(texto).then(ok, function () { document.execCommand('copy'); ok(); }); else { document.execCommand('copy'); ok(); }
+    };
+  };
+
+  /* ---------- Búsqueda avanzada ---------- */
+  function opciones(sel, valores, todos) {
+    var actual = sel.value;
+    sel.innerHTML = '<option value="">' + todos + '</option>' + valores.map(function (v) { return '<option>' + esc(v) + '</option>'; }).join('');
+    if (valores.indexOf(actual) >= 0) sel.value = actual;
+  }
+  function unicos(lista, campo) { var s = {}; lista.forEach(function (t) { if (t[campo]) s[t[campo]] = 1; }); return Object.keys(s).sort(function (a, b) { return a.localeCompare(b, 'es'); }); }
+  function armarFiltros() {
+    var p = $('aPais').value, pr = $('aProv').value;
+    opciones($('aPais'), unicos(D.titulos, 'pais'), 'Todos');
+    var t1 = D.titulos.filter(function (t) { return !p || t.pais === p; });
+    opciones($('aProv'), unicos(t1, 'provincia'), 'Todas');
+    var t2 = t1.filter(function (t) { return !pr || t.provincia === pr; });
+    opciones($('aCiudad'), unicos(t2, 'ciudad'), 'Todas');
+  }
+  ['aPais', 'aProv'].forEach(function (id) { $(id).addEventListener('change', armarFiltros); });
+  armarFiltros();
+  function cubreAnio(t, anio) {
+    var ex = IDX.ex[t.id] || [];
+    if (ex.length) return ex.some(function (e) { return Estado.cubre(e, anio, null, false); });
+    return t.desde && anio >= +t.desde && anio <= (+t.hasta || 9999);
+  }
+  function avanzada() {
+    var p = $('aPais').value, pr = $('aProv').value, c = $('aCiudad').value, s = $('aSoporte').value, a = parseInt($('aAnio').value, 10), q = norm($('aTexto').value);
+    var r = D.titulos.filter(function (t) {
+      return (!p || t.pais === p) && (!pr || t.provincia === pr) && (!c || t.ciudad === c) && (!s || String(t[s]).toUpperCase() === 'SI') &&
+        (!q || t._n.indexOf(q) >= 0) && (!a || cubreAnio(t, a)) && !/fuera de bm/i.test(t.estado_titulo);
+    });
+    $('resAvanzada').innerHTML = r.length ? '<p class="meta" style="margin:0">' + r.length + ' título' + (r.length > 1 ? 's' : '') + '</p>' + r.slice(0, 150).map(function (t) {
+      var sop = ['papel', 'microfilm', 'digital'].filter(function (k) { return String(t[k]).toUpperCase() === 'SI'; }).join(', ');
+      return '<div class="item"><div><b>' + esc(t.titulo) + '</b><div class="meta">' + esc([t._lugar, t.existencia_publica || (rango(t) ? 'Años: ' + rango(t) : 'Sin detalle de años')].filter(Boolean).join(' · ')) + '</div>' +
+        (sop ? '<div class="meta">Soporte: ' + esc(sop) + '</div>' : '') + '</div><button class="btn sec" data-id="' + esc(t.id) + '">Elegir</button></div>';
+    }).join('') + (r.length > 150 ? '<p class="meta">Se muestran los primeros 150. Afiná los filtros.</p>' : '') : '<p class="vacio" style="margin-top:12px">No hay títulos con esos filtros.</p>';
+    $('resAvanzada').querySelectorAll('[data-id]').forEach(function (b) {
+      b.onclick = function () {
+        var t = D.titulos.filter(function (x) { return x.id === b.dataset.id; })[0];
+        cambiarTab('simple'); SELECCION = t; $('qTitulo').value = t.titulo; $('resultado').innerHTML = '';
+        if (a) $('qAnio').value = a;
+        if ($('qMes').value && $('qAnio').value) consultar(); else ($('qMes').value ? $('qAnio') : $('qMes')).focus();
+      };
+    });
+  }
+  $('btnAvanzada').onclick = avanzada;
+  $('aTexto').addEventListener('keydown', function (e) { if (e.key === 'Enter') avanzada(); });
+  $('btnLimpiar').onclick = function () { ['aPais', 'aProv', 'aCiudad', 'aSoporte', 'aAnio', 'aTexto'].forEach(function (id) { $(id).value = ''; }); armarFiltros(); $('resAvanzada').innerHTML = ''; };
+  function cambiarTab(n) {
+    document.querySelectorAll('.tab').forEach(function (t) { t.setAttribute('aria-selected', t.dataset.tab === n); });
+    $('tab-simple').classList.toggle('oculto', n !== 'simple'); $('tab-avanzada').classList.toggle('oculto', n !== 'avanzada');
+  }
+  document.querySelectorAll('.tab').forEach(function (t) { t.onclick = function () { cambiarTab(t.dataset.tab); }; });
+  function marcarPaso(n) { [1, 2, 3].forEach(function (i) { $('p' + i).classList.toggle('activo', i <= n); }); }
+
+  /* ---------- Textos ---------- */
+  $('condiciones').innerHTML = [
+    'Tocá “Solicitar”: se abre el formulario de la Biblioteca con tu pedido. Completá tus datos, aceptá las condiciones y envialo.',
+    'El CENDOC verifica el material y te responde por correo con la disponibilidad, el importe y el enlace de pago. No vengas a la Biblioteca antes de esa confirmación.',
+    'Cada unidad cuesta ' + plata(ARANCEL) + ': 1 mes en papel, 1 rollo de microfilm o 1 archivo digital (' + (C.RESOLUCION || '') + '). Se paga solo por transferencia. No se reciben pagos los últimos 3 días de cada mes.',
+    'Papel: se consulta en sala desde el día siguiente al pago, ' + (C.HORARIO_PAPEL || '') + '. Queda disponible ' + (C.DIAS_DISPONIBLE || '48 horas hábiles') + '. Hasta 2 tomos por día y por persona.',
+    'Microfilm: con turno, ' + (C.HORARIO_MICROFILM || '') + '. Después del pago te enviamos el enlace para reservarlo.',
+    'Digital: se comparte por Google Drive, solo lectura, durante 5 días hábiles.',
+    'Material anterior a 1910: requiere evaluación previa del estado físico. Depósito de Ciudad Universitaria: puede demorar hasta 15 días.',
+    'Podés tomar fotos sin flash de los diarios en papel y capturas en el lector de microfilm.'
+  ].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('');
+  $('pie').innerHTML = 'CENDOC · Biblioteca Mayor · ' + esc(C.DIRECCION || '') + ' · Tel. ' + esc(C.TELEFONO || '') + ' · ' + esc(C.EMAIL || '') +
+    '<br>Existencias actualizadas al ' + esc(String(D.actualizado || '').split('-').reverse().join('/')) + '. El estado se confirma por correo antes de la consulta.';
+})();
+</script>
+</body>
+</html>
