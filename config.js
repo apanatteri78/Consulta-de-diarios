@@ -16,7 +16,7 @@ window.CONFIG = {
   // 3) Si el formulario tiene una pregunta de comentarios, podés escribir COSTO en ella (opcional).
   // 4) Tocá "Obtener vínculo", copialo y pegalo acá abajo entre las comillas.
   // Si lo dejás vacío, el botón abre el formulario común y el sitio le muestra al usuario el texto para pegar.
-  FORM_PREFILL_URL: '',
+  FORM_PREFILL_URL: 'https://forms.gle/2PwoEbWgCGeegSHL9',
   FORM_URL: 'https://docs.google.com/forms/d/e/1FAIpQLSdS4njE9yWcQ-lrrFwvZXBNlwjRGOrNfMenOlz3twWwk1fRAw/viewform',
 
   // Datos de contacto y horarios
